@@ -1,0 +1,42 @@
+GAS LISTING gcd.S 			page 1
+
+
+   1               	; gcd.S - Euclid's greatest common divisor (subtraction form) for the
+   2               	; Atmel/Microchip ATmega168 (AVR, 8-bit).
+   3               	;
+   4               	; Calling convention follows avr-gcc: first argument in r24, second in r22,
+   5               	; 8-bit return value in r24. Only r22 and r24 are modified (both are
+   6               	; call-clobbered in the avr-gcc ABI).
+   7               	;
+   8               	;   uint8_t gcd(uint8_t a, uint8_t b);
+   9               	
+  10               	        .text
+  11               	        .global gcd
+  12               	gcd:
+  13 0000 6623      	        tst     r22             ; b == 0 ?  -> result is a
+  14 0002 01F0      	        breq    done
+  15 0004 8823      	        tst     r24             ; a == 0 ?  -> result is b
+  16 0006 01F4      	        brne    loop
+  17 0008 862F      	        mov     r24, r22
+  18 000a 0895      	        ret
+  19               	loop:
+  20 000c 8617      	        cp      r24, r22        ; compare a with b (sets Z and C)
+  21 000e 01F0      	        breq    done            ; a == b -> finished
+  22 0010 00F0      	        brlo    less            ; a <  b (unsigned, C = 1)
+  23 0012 861B      	        sub     r24, r22        ; a = a - b
+  24 0014 00C0      	        rjmp    loop
+  25               	less:
+  26 0016 681B      	        sub     r22, r24        ; b = b - a
+  27 0018 00C0      	        rjmp    loop
+  28               	done:
+  29 001a 0895      	        ret
+GAS LISTING gcd.S 			page 2
+
+
+DEFINED SYMBOLS
+               gcd.S:12     .text:0000000000000000 gcd
+               gcd.S:28     .text:000000000000001a done
+               gcd.S:19     .text:000000000000000c loop
+               gcd.S:25     .text:0000000000000016 less
+
+NO UNDEFINED SYMBOLS
