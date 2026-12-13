@@ -1,0 +1,120 @@
+% report.tex - Comparison of the ATmega168 (AVR) and ARCv3 architectures.
+% Build: see ../README.md (latexmk -pdf report.tex, or pdflatex twice).
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[english]{babel}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage[round,authoryear]{natbib}
+\usepackage{amsmath}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+
+\setcitestyle{authoryear,round,aysep={,},yysep={;}}
+\renewcommand{\bibname}{References}
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\renewcommand{\arraystretch}{1.15}
+
+\lstdefinestyle{asm}{
+  basicstyle=\ttfamily\small,
+  commentstyle=\color{black!60},
+  columns=fullflexible,
+  keepspaces=true,
+  frame=single,
+  framerule=0.3pt,
+  xleftmargin=1em,
+  xrightmargin=1em,
+  comment=[l]{;},
+  morecomment=[l]{//},
+}
+
+\newcommand{\avr}{ATmega168}
+\newcommand{\arc}{ARCv3}
+
+% Edit these two lines before submission.
+\newcommand{\authorname}{Domantas}
+\newcommand{\coursename}{Computer Architecture}
+
+\title{ATmega168 and ARCv3:\\
+  an 8-bit microcontroller and a 64-bit embedded processor architecture
+  compared}
+\author{\authorname\\ Vilnius University, course ``\coursename''}
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+  This report compares two embedded computer architectures: the
+  Atmel (now Microchip) ATmega168, an 8-bit AVR microcontroller, and
+  ARCv3, the instruction set architecture of the Synopsys ARC~HS5x
+  (32-bit) and HS6x (64-bit) processor cores. For each question of the
+  assignment the two architectures are described side by side, from
+  the element base and registers to the instruction set, interrupts,
+  memory system and software. A small program, Euclid's greatest
+  common divisor algorithm, is written in the assembly language of
+  both machines; the AVR version was tested in the \texttt{simavr}
+  simulator.
+\end{abstract}
+
+\tableofcontents
+
+%======================================================================
+
+\section{Introduction}
+
+\section{Element base and physical characteristics}
+
+\section{Type of architecture}
+
+\section{Number of addresses}
+
+\section{Registers}
+
+\section{Flags}
+
+\section{Machine word}
+
+\section{Memory layout}
+
+\section{Virtual memory}
+
+\section{Instruction set}
+
+\section{Addressing modes}
+
+\section{Input/output}
+
+\section{Interrupts}
+
+\section{Data types}
+
+\section{Speed}
+
+\section{Cache memory}
+
+\section{Applications and installations}
+
+\section{Software and tools}
+
+\section{Emulators}\label{sec:emulators}
+
+\section{Example program: Euclid's algorithm}
+
+\subsection{ATmega168}
+
+\subsection{ARCv3 (HS6x)}
+
+\section{Conclusions}
+
+\end{document}
