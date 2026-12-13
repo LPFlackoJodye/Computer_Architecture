@@ -1,0 +1,36 @@
+Compare two computer architectures
+==================================
+
+Choose from the pair list of computer architectures two architectures
+that were launched in the same year (and thus will share the same
+technological limitations, element base and probably architectural
+trends).
+
+Chosen pair: ATmega168 vs. ARCv3.
+
+Tasks (summary; see the course page for the full text):
+
+ 1. Keep all files in a version control system; submit one archive
+    (.zip, .7z, .tgz, .tbz or .txz) with the sources, the generated
+    PDF and the generation commands. Commit every step of the work
+    with meaningful log messages.
+ 2. Element base and physical characteristics.
+ 3. Type of architecture (accumulator, register, stack, memory-to-memory).
+ 4. Number of addresses in instructions.
+ 5. Registers.
+ 6. Flags.
+ 7. Machine word.
+ 8. Memory layout, address width, maximum and typical memory.
+ 9. Virtual memory.
+10. ISA: number of instructions, classes, formats, 8-16 examples,
+    similar and different instructions.
+11. Addressing modes.
+12. I/O capabilities.
+13. Interrupts.
+14. Data types (fixed/floating point, integer representation, exotic types).
+15. Speed.
+16. Cache memory.
+17. Application areas and one particular installation of each.
+18. Software, compilers and tools.
+19. (optional) Emulators.
+20. Cite all sources in Harvard style; the report must be 4 to 20 pages.
