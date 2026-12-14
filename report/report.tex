@@ -499,14 +499,122 @@ vs.\ automatic context saving, and the presence of exceptions and
 privilege modes on ARCv3.
 
 %======================================================================
-
 \section{Data types}
+%======================================================================
 
+The AVR works with 8-bit integers. Signed numbers use \textbf{two's
+complement}; the \texttt{V} and \texttt{S} flags support signed
+comparisons \citep{atmel2014}. Some 16-bit operations exist
+(\texttt{ADIW}, \texttt{SBIW}, \texttt{MOVW}), and longer integers are
+handled with carry chains (\texttt{ADC}, \texttt{SBC}, \texttt{CPC}).
+The hardware multiplier has an interesting ``exotic'' type: besides
+unsigned and signed multiplication (\texttt{MUL}, \texttt{MULS},
+\texttt{MULSU}) the \texttt{FMUL}, \texttt{FMULS} and \texttt{FMULSU}
+instructions multiply \textbf{1.7 fixed-point fractions}, shifting the
+result left by one bit. The half-carry flag \texttt{H} helps with
+packed BCD. There is no floating-point hardware; \texttt{float} is
+implemented in software by avr-libc.
+
+ARCv3 supports 8, 16, 32 and 64-bit integers (and 128-bit loads and
+stores), signed in two's complement, with sign- and zero-extension
+instructions (\texttt{sexb}, \texttt{sexh}, \texttt{extb},
+\texttt{exth}) \citep{binutilsarc64}. The optional FPU of HS6x is IEEE
+754 compliant and supports half, single and double precision, also as
+128-bit vectors \citep{synopsys2020,mips2026hs6x}. The base ISA also has
+packed 16-bit SIMD operations (\texttt{vadd2h}, \texttt{vmpy2h}) and
+multiply-accumulate instructions for fixed-point DSP code.
+
+%======================================================================
 \section{Speed}
+%======================================================================
 
+The ATmega168 runs at up to 20\,MHz (at 4.5--5.5\,V), 10\,MHz at
+2.7\,V or 4\,MHz at 1.8\,V. Most instructions take one cycle, so it
+reaches about 1 MIPS per MHz, i.e.\ up to 20\,MIPS
+\citep{microchip2018}. Multiplication, loads and stores and taken
+branches take 2 cycles; \texttt{CALL}, \texttt{RET} and \texttt{RETI}
+take 4 \citep{atmel2014}.
+
+An ARC HS6x core runs at up to 1.8\,GHz (16\,nm, worst case) and
+achieves 3.0 DMIPS/MHz and 6.16 CoreMark/MHz
+\citep{mips2026hs6x}; Synopsys quotes up to 8750 DMIPS per core in a
+typical-corner implementation \citep{synopsys2020}. Thanks to dual
+issue the core can complete more than one instruction per cycle
+(fewer than one cycle per instruction). Up to 12 cores can work
+together in a cluster.
+
+\begin{table}[ht]
+\centering
+\caption{Speed comparison (single core).}
+\begin{tabularx}{\textwidth}{lLL}
+\toprule
+ & \avr & \arc{} (HS6x) \\
+\midrule
+Clock & up to 20\,MHz & up to about 1.8\,GHz (16\,nm) \\
+Cycles per instruction & 1 (most), 2--4 for some & below 1 on average (dual issue) \\
+Instruction rate & up to 20 MIPS & several thousand DMIPS \\
+Word processed per operation & 8 bit & 64 bit \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+ARCv3 is clearly the faster system: about 90 times higher clock, more
+work per cycle and an 8 times wider word. Measured roughly as DMIPS,
+the difference is more than two orders of magnitude. Of course the
+ATmega168 consumes far less energy and costs a fraction of a euro.
+
+%======================================================================
 \section{Cache memory}
+%======================================================================
 
+The ATmega168 has \textbf{no cache}. Flash and SRAM are on the same
+chip and fast enough to be read in one cycle at the full clock
+\citep{microchip2018}.
+
+ARCv3 HS cores have separate \textbf{L1 instruction and data caches},
+each configurable from 4 to 64~KB, 2-way set associative, with lines of
+32, 64 or 128 bytes and line locking. Multi-core HS68 clusters add a
+shared L2 cache of up to 64~MB, and the L1 caches are kept coherent
+with the MOESI protocol \citep{mips2026hs6x}. Closely coupled
+memories (ICCM/DCCM) can be used instead of, or together with, the
+caches for deterministic real-time timing.
+
+%======================================================================
 \section{Applications and installations}
+%======================================================================
+
+\paragraph{ATmega168.} The chip was used in small embedded control
+products: sensors, motor and lighting control, battery-powered
+devices, home appliances and hobby electronics. Its most famous
+``installation'' is the \textbf{Arduino Diecimila} board. The
+Arduino reference of that time describes the ATmega168 as the
+processor of most Arduino boards: the board exposes 14 digital I/O pins
+(6 with PWM) and 6 analog inputs of the chip, and connects the chip's
+serial port to an FTDI USB-to-serial converter, so the program is
+uploaded over USB through a serial boot loader stored in the flash
+\citep{arduino_board}. The successor board, the Arduino Duemilanove,
+used the same chip with a 16\,MHz crystal (this board is still
+emulated by QEMU, see Section~\ref{sec:emulators})
+\citep{qemu_avr}. These boards made the AVR the standard
+microcontroller of hobby and educational electronics; the ATmega168
+was later replaced on Arduino boards by the pin-compatible ATmega328
+with twice the memory.
+
+\paragraph{ARCv3.} Synopsys designed HS5x/HS6x for high-end embedded
+systems: solid-state drive controllers, automotive control, wireless
+baseband and wireless control, and home networking
+\citep{synopsys2020}. Because the cores are
+licensed, the companies that use them often do not say so publicly,
+and I could not find a public description of a particular product with
+an ARCv3 core. A representative installation that anyone can
+reproduce is the reference setup used by Zephyr RTOS developers: the
+Zephyr board \texttt{qemu\_arc/qemu\_arc\_hs6x} runs the RTOS on an
+emulated HS6x core, and the same image can run on the Synopsys nSIM
+simulator or HAPS FPGA prototyping boards \citep{zephyr_qemuarc}.
+Such setups are used to develop and test firmware before the actual
+SoC silicon is available.
+
+%======================================================================
 
 \section{Software and tools}
 
