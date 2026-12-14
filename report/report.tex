@@ -333,14 +333,172 @@ pages \citep{qemuarc}. There is no segmentation. Cores without an MMU
 can use a memory protection unit (MPU) instead.
 
 %======================================================================
-
 \section{Instruction set}
+%======================================================================
 
+\paragraph{ATmega168.} The datasheet lists 131 instructions, most of
+them executed in one clock cycle \citep{microchip2018}. The AVR
+Instruction Set Manual groups them into: arithmetic and logic,
+branch, data transfer, bit and bit-test, and MCU control instructions
+\citep{atmel2014}. Almost all instructions are one 16-bit word; a few
+(\texttt{LDS}, \texttt{STS}, \texttt{JMP}, \texttt{CALL}) take a second
+word holding a 16-bit address. The instruction formats are fixed per
+instruction: for example \texttt{ADD} uses
+\texttt{0000\,11rd\,dddd\,rrrr} (5-bit register fields) and
+\texttt{LDI} uses \texttt{1110\,KKKK\,dddd\,KKKK} (8-bit constant and
+a 4-bit register field, hence only R16--R31).
+
+\paragraph{ARCv3.} ARCv3 has a variable-length encoding with 16-bit
+and 32-bit instructions, optionally followed by a 32-bit long immediate
+\citep{binutilsarc64}. The table of the GNU assembler for
+ARCv3 contains 306 distinct base mnemonics (without FPU and vector DSP
+extensions), with many operand forms each \citep{binutilsarc64}. Its
+instruction classes include arithmetic, logical, multiply, divide and
+remainder, load, store, move, branch, compare-and-branch, jump,
+atomic (\texttt{llock}/\texttt{scond}, \texttt{atld}), auxiliary
+register access, and kernel/control instructions. In addition the
+APEX technology lets the chip designer add custom instructions
+\citep{synopsys2020}.
+
+\begin{table}[ht]
+\centering
+\caption{Example instructions (the same task in both instruction sets).}
+\small
+\begin{tabularx}{\textwidth}{lLL}
+\toprule
+Operation & \avr & \arc \\
+\midrule
+Add & \texttt{add r24, r22} & \texttt{add r0, r0, r1} \\
+Add with carry & \texttt{adc r25, r23} & \texttt{adc r0, r0, r1} \\
+Subtract & \texttt{sub r24, r22} & \texttt{sub r0, r1, r2} \\
+Load constant & \texttt{ldi r16, 0x55} & \texttt{mov r0, 0x55} \\
+Logical AND & \texttt{and r16, r17} & \texttt{and r0, r1, r2} \\
+Shift left & \texttt{lsl r16} & \texttt{asl r0, r1, 3} \\
+Multiply & \texttt{mul r16, r17} (result in r1:r0) & \texttt{mpy r0, r1, r2} \\
+Divide & --- (software only) & \texttt{div r0, r1, r2} \\
+Load byte & \texttt{ld r16, X+} & \texttt{ldb.ab r0, [r1, 1]} \\
+Store word & \texttt{std Y+2, r16} (8 bit) & \texttt{st r0, [r1, 8]} \\
+Compare & \texttt{cp r24, r22} & \texttt{cmp r0, r1} \\
+Branch if equal & \texttt{breq label} & \texttt{b.eq label} or \texttt{breq r0, r1, label} \\
+Call / return & \texttt{rcall f} / \texttt{ret} & \texttt{bl f} / \texttt{j\_s [blink]} \\
+Push & \texttt{push r16} & \texttt{push\_s r0} \\
+Interrupts on/off & \texttt{sei} / \texttt{cli} & \texttt{seti} / \texttt{clri} \\
+Return from interrupt & \texttt{reti} & \texttt{rtie} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Similarities and differences.} Both sets have the usual
+RISC arithmetic, logic, shift, load/store and branch instructions, and
+both have a carry-using add and subtract for multi-word arithmetic.
+Both also have a short way to test single bits (\texttt{SBRC},
+\texttt{SBIS} on the AVR; \texttt{btst}, \texttt{bbit0}, \texttt{bbit1}
+on ARC). The differences come from the word size and the market:
+ARCv3 has hardware division, 64-bit operations, three-operand forms,
+conditional execution of almost any instruction, compare-and-branch,
+atomic instructions for multiprocessors, and privileged instructions
+for an operating system. The AVR has special instructions for its
+on-chip memories (\texttt{LPM}, \texttt{SPM}), for its I/O space
+(\texttt{IN}, \texttt{OUT}, \texttt{SBI}, \texttt{CBI}) and for the
+watchdog (\texttt{WDR}).
+
+%======================================================================
 \section{Addressing modes}
+%======================================================================
 
+The AVR Instruction Set Manual describes 13 addressing modes
+\citep{atmel2014}:
+register direct (one or two registers), I/O direct, data direct
+(16-bit address in the second word), data indirect through X, Y or Z,
+data indirect with post-increment and with pre-decrement, data
+indirect with displacement (Y or Z plus 0--63), program memory constant
+addressing (\texttt{LPM}) with and without post-increment, direct
+program addressing (\texttt{JMP}, \texttt{CALL}), indirect program
+addressing through Z (\texttt{IJMP}, \texttt{ICALL}) and PC-relative
+addressing (\texttt{RJMP}, \texttt{RCALL}, conditional branches).
+Immediate operands are also available for many instructions.
+
+ARCv3 addressing modes \citep{binutilsarc64,synopsys2021prm}:
+\begin{itemize}
+  \item register and immediate (6-bit unsigned, 12-bit signed, or a
+    32-bit long immediate);
+  \item register indirect with a signed 9-bit offset,
+    \texttt{ld r0, [r1, 8]};
+  \item register plus register, \texttt{ld r0, [r1, r2]};
+  \item write-back modes: pre-increment (\texttt{.aw}), post-increment
+    (\texttt{.ab}) and scaled index (\texttt{.as}, the offset is
+    multiplied by the data size);
+  \item absolute addressing with a long immediate address;
+  \item PC-relative (through \texttt{pcl}) for loads and for branches
+    and calls with 21- or 25-bit offsets;
+  \item register indirect jumps, \texttt{j [blink]}.
+\end{itemize}
+
+The \emph{similar} modes are register direct, register indirect,
+post-increment, pre-modification, displacement, PC-relative branches
+and indirect jumps. The \emph{different} ones: ARCv3 can use any
+register as a pointer, has register+register and scaled index modes
+and a larger displacement, while the AVR has a separate I/O direct
+mode and program-memory modes because of its Harvard layout.
+
+%======================================================================
 \section{Input/output}
+%======================================================================
 
+The ATmega168 has \textbf{memory-mapped I/O registers} plus a special
+I/O space for the first 64 of them, which can be reached with the
+short \texttt{IN}/\texttt{OUT} instructions and, for the first 32, with
+the single-bit \texttt{SBI}/\texttt{CBI}/\texttt{SBIS}/\texttt{SBIC}
+instructions \citep{microchip2018}. On-chip peripherals are numerous
+for its size: 23 programmable I/O lines, two 8-bit and one 16-bit
+timer/counter, six PWM channels, a 6- or 8-channel 10-bit ADC, an
+analog comparator, a USART, SPI, a two-wire (I$^2$C compatible)
+interface and a watchdog timer.
+
+ARCv3 cores have \textbf{no I/O of their own}. Peripherals belong to
+the SoC and are memory-mapped behind the AXI, AHB-Lite or ACE bus
+interfaces \citep{mips2026hs6x}. Two ARC-specific paths exist: the
+auxiliary register space (\texttt{LR}/\texttt{SR}), into which a
+designer can map peripheral registers for single-cycle access, and the
+optional cluster DMA. APEX custom instructions can also talk directly
+to hardware accelerators.
+
+%======================================================================
 \section{Interrupts}
+%======================================================================
+
+Both architectures support vectored interrupts.
+
+On the ATmega168 the interrupt vector table at the start of flash has
+26 entries (reset plus 25 interrupt sources), each two words long so
+that a \texttt{JMP} fits \citep{microchip2018}. Priority is fixed by
+the vector address: the lower the address, the higher the priority.
+When an interrupt is taken the hardware pushes only the PC and clears
+the \texttt{I} flag; the handler must save \texttt{SREG} and the
+registers it uses itself. The response time is at least four clock
+cycles, plus the jump in the vector table; \texttt{RETI} takes four
+cycles and sets \texttt{I} again. Nested interrupts are possible only
+if the handler sets \texttt{I} with \texttt{SEI}.
+
+ARCv3 cores (HS5x/HS6x) support up to 240 interrupts with up to 16
+configurable \emph{preemption} priority levels, so a higher-priority
+interrupt automatically interrupts a lower one
+\citep{mips2026hs6x}. The vector table can be relocated. The
+hardware can save the registers automatically on the stack, and
+a ``fast interrupt'' at the highest level can switch to a second
+register bank instead of saving registers. Exceptions (memory errors,
+illegal instructions, privilege violations, TLB misses, \texttt{trap})
+use the same mechanism, which the AVR does not have at all. The QEMU
+ARC model implements the priority logic with an ``active'' bit per
+level and a cause register per level \citep{qemuarc}.
+
+The similar points are vectored dispatch, a global enable bit, and a
+dedicated return instruction. The differences are the number of
+sources (25 vs.\ up to 240), fixed vs.\ programmable priority, manual
+vs.\ automatic context saving, and the presence of exceptions and
+privilege modes on ARCv3.
+
+%======================================================================
 
 \section{Data types}
 
