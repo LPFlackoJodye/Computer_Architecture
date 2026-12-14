@@ -188,16 +188,151 @@ register 62, which in an operand field means ``a 32-bit long
 immediate follows the instruction''.
 
 %======================================================================
-
 \section{Registers}
+%======================================================================
 
+\paragraph{ATmega168.} The CPU has 32 general purpose registers
+\texttt{R0}--\texttt{R31}, each 8 bits wide \citep{microchip2018}.
+They are not fully equal: immediate instructions such as
+\texttt{LDI}, \texttt{SUBI} and \texttt{ANDI} work only with
+\texttt{R16}--\texttt{R31}, and the last six registers form three
+16-bit pointer registers \texttt{X} (R27:R26), \texttt{Y} (R29:R28)
+and \texttt{Z} (R31:R30) used for indirect addressing. The result of
+the multiply instructions is always placed in \texttt{R1:R0}. Other
+CPU registers are the 13-bit program counter (8K words of flash), the
+16-bit stack pointer \texttt{SPH:SPL} and the 8-bit status register
+\texttt{SREG}. The registers are also mapped into the data address
+space at addresses 0x00--0x1F.
+
+\paragraph{ARCv3.} The core register file has 32 registers
+\texttt{r0}--\texttt{r31} (a reduced 16-register configuration also
+exists); they are 32 bits wide in HS5x and 64 bits wide in HS6x
+\citep{synopsys2020,mips2026hs6x}. Some registers have a fixed role in
+the ABI or in hardware: \texttt{r27} = frame pointer (\texttt{fp}),
+\texttt{r28} = stack pointer (\texttt{sp}), \texttt{r29} = interrupt
+link register (\texttt{ilink}), \texttt{r30} = global pointer
+(\texttt{gp}; in ARCv2 this was \texttt{r26}), and \texttt{r31} = branch
+link register (\texttt{blink}) that receives the return address of a
+call \citep{binutilsarc64}. Register \texttt{r63} reads as the current
+program counter (\texttt{pcl}). Extension core registers
+\texttt{r32}--\texttt{r59} can be added, and up to eight register banks
+may be configured for fast interrupt context switching
+\citep{mips2026hs6x}. The optional FPU has 32 floating-point registers
+\texttt{f0}--\texttt{f31}. Status and control registers (for example
+\texttt{STATUS32}, interrupt and MMU registers) are kept in a separate
+\emph{auxiliary register} space accessed with the \texttt{LR} and
+\texttt{SR} instructions.
+
+\begin{table}[ht]
+\centering
+\caption{Programmer-visible registers.}
+\begin{tabularx}{\textwidth}{lLL}
+\toprule
+ & \avr & \arc \\
+\midrule
+General purpose & 32 $\times$ 8 bit (R0--R31) & 32 (or 16) $\times$ 32 bit (HS5x) or 64 bit (HS6x) \\
+Pointer registers & X, Y, Z (pairs R26--R31, 16 bit) & any core register \\
+Special roles & R1:R0 multiply result; R16--R31 for immediates & fp r27, sp r28, ilink r29, gp r30, blink r31, pcl r63 \\
+Program counter & 13 bit (word address) & 32/64 bit, readable as r63 \\
+Stack pointer & 16 bit SPH:SPL in I/O space & r28 \\
+Status & SREG, 8 bit & STATUS32 (auxiliary register) \\
+Extra & --- & r32--r59 extensions, FPU f0--f31, register banks \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%======================================================================
 \section{Flags}
+%======================================================================
 
+Both architectures have condition flags set by arithmetic and logic
+instructions.
+
+The AVR \texttt{SREG} contains eight flags \citep{microchip2018}:
+\texttt{C} (carry), \texttt{Z} (zero), \texttt{N} (negative),
+\texttt{V} (two's complement overflow), \texttt{S} (sign, $N \oplus V$,
+used for signed comparisons), \texttt{H} (half carry, useful for BCD),
+\texttt{T} (a bit storage used by \texttt{BST}/\texttt{BLD}) and
+\texttt{I} (global interrupt enable). Every arithmetic instruction
+updates the flags.
+
+ARCv3 keeps the four classic flags \texttt{Z}, \texttt{N}, \texttt{C}
+and \texttt{V} in the \texttt{STATUS32} register, together with system
+bits such as the interrupt enable and current priority level, user or
+kernel mode, and the halted state \citep{synopsys2021prm}. A
+difference from the AVR is that most ARC instructions update the flags
+\emph{only} when the \texttt{.f} suffix is written
+(\texttt{add.f r0, r0, r1}). In addition, many instructions can be
+executed conditionally (\texttt{.eq}, \texttt{.ne}, \texttt{.lo},
+\ldots) using these flags, and compare-and-branch instructions
+(\texttt{breq}, \texttt{brlo}, \ldots) do not need the flags at all
+\citep{binutilsarc64}.
+
+%======================================================================
 \section{Machine word}
+%======================================================================
 
+The ATmega168 is an \textbf{8-bit} machine: registers, the ALU and
+the data bus are 8 bits wide. Instructions are 16 or 32 bits, and a
+few instructions (\texttt{ADIW}, \texttt{SBIW}, \texttt{MOVW}) work on
+16-bit register pairs \citep{atmel2014}.
+
+ARCv3 has a \textbf{32-bit} word in HS5x and a \textbf{64-bit} word in
+HS6x \citep{synopsys2020}. The HS6x executes the 32-bit instructions as
+well; separate mnemonics with an \texttt{l} suffix (\texttt{addl},
+\texttt{ldl}, \texttt{movl}) operate on 64-bit values. Optional
+instructions load and store 128 bits at once \citep{mips2026hs6x}.
+
+%======================================================================
 \section{Memory layout}
+%======================================================================
 
+\paragraph{ATmega168.} The chip has three separate address spaces
+\citep{microchip2018}:
+\begin{itemize}
+  \item \emph{Program memory}: 8K $\times$ 16-bit words (16~KB) of
+    flash, addressed by the 13-bit PC. It can be split into an
+    application section and a boot loader section.
+  \item \emph{Data memory}: a 16-bit address space of which addresses
+    0x0000--0x04FF are used. The 32 registers are at 0x0000--0x001F,
+    64 I/O registers at 0x0020--0x005F, 160 extended I/O registers at
+    0x0060--0x00FF and the 1~KB SRAM at 0x0100--0x04FF.
+  \item \emph{EEPROM}: 512~bytes, reached through I/O registers, not
+    through normal load/store instructions.
+\end{itemize}
+The data space is continuous and not segmented or paged. The maximum
+memory is fixed by the chip: nothing can be added except external
+serial memories through a peripheral. Larger family members
+(ATmega328) use the same layout with more flash and SRAM.
+
+\paragraph{ARCv3.} The programmer sees one flat, byte-addressed space.
+HS6x supports 64-bit virtual addresses and a 52-bit physical address
+(up to 4~PB) \citep{synopsys2020,mips2026hs6x}; HS5x uses 32-bit
+addresses. Inside this space the SoC designer places closely coupled
+memories (ICCM and DCCM, 512~B to 16~MB each), cluster shared memory
+and external DRAM reached through AXI buses. Typical systems running
+Linux use hundreds of megabytes to several gigabytes of DRAM; real-time
+controllers may run entirely from on-chip CCM.
+
+%======================================================================
 \section{Virtual memory}
+%======================================================================
+
+The ATmega168 has \textbf{no virtual memory}, no MMU and no memory
+protection beyond boot loader lock bits that prevent the application
+from overwriting flash \citep{microchip2018}.
+
+ARCv3 supports \textbf{paged virtual memory} through an optional MMU
+(standard on HS68, optional on HS66) with hardware page table walk, a
+1024-entry 4-way set associative TLB and small micro-TLBs for
+instructions and data \citep{mips2026hs6x}. Normal pages are up to
+16~KB and large pages up to 16~MB. The QEMU model of this MMU
+(``MMUv6'') shows several formats: 48-bit virtual addresses with 4~KB
+or 16~KB pages and 4-level page tables, or 3-level tables with 64~KB
+pages \citep{qemuarc}. There is no segmentation. Cores without an MMU
+can use a memory protection unit (MPU) instead.
+
+%======================================================================
 
 \section{Instruction set}
 
