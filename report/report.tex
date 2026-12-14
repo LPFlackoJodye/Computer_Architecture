@@ -70,14 +70,124 @@
 \tableofcontents
 
 %======================================================================
-
 \section{Introduction}
+%======================================================================
 
+The two architectures in this report belong to the same broad family
+of \emph{embedded} processors, but they sit at opposite ends of it.
+The ATmega168 is a complete single-chip computer with 16~KB of flash
+program memory and 1~KB of RAM, meant for small control tasks. ARCv3 is
+an instruction set implemented by licensable processor cores
+(``soft IP''): a chip designer buys the ARC~HS5x or HS6x design from
+Synopsys, configures it, and places it inside a much larger
+system-on-chip (SoC).
+
+\paragraph{Launch years.} The assignment asks for two architectures
+launched in the same year. This pair does not meet that rule, and it
+is better to state this openly. The ATmega48/88/168 datasheet was
+already at revision~B in January~2004 and revision~C in April~2004
+\citep{atmel2009}, so the chip was introduced in 2003--2004. ARCv3 was
+announced by Synopsys on 7~April~2020 \citep{synopsys2020}. The gap of
+about sixteen years explains many of the differences found below
+(8-bit versus 64-bit words, no cache versus multi-level caches, no
+MMU versus a paged MMU). Where it helps, the report notes whether a
+difference comes from the technology of the time or from the
+different market of the two designs.
+
+\paragraph{Sources.} The main sources for the ATmega168 are the
+current Microchip datasheet that covers the ATmega168A/PA and its sister chips
+\citep{microchip2018} and the AVR Instruction Set Manual
+\citep{atmel2014}. For ARCv3 the main sources are the Synopsys
+announcement \citep{synopsys2020}, the ARC~HS6x product datasheet
+\citep{mips2026hs6x}, the ARC HS6x Programmer's Reference Manual
+\citep{synopsys2021prm}, and the open-source GNU binutils port for
+ARCv3 \citep{binutilsarc64}, whose instruction tables can be read
+without registration.
+
+%======================================================================
 \section{Element base and physical characteristics}
+%======================================================================
 
+\paragraph{ATmega168.} The ATmega168 is a single CMOS VLSI chip that
+contains the 8-bit AVR CPU, 16~KB of in-system programmable flash,
+1~KB of SRAM, 512~bytes of EEPROM and many peripherals
+\citep{microchip2018}. It is sold in 28-pin PDIP, 32-lead TQFP and
+28/32-pad QFN/MLF packages. A 28-pin PDIP package is about
+35\,mm\,$\times$\,7.5\,mm and weighs a few grams; the QFN versions are
+only a few millimetres across. The supply voltage is 1.8--5.5\,V. The
+datasheet gives an active current of 0.2\,mA at 1\,MHz and 1.8\,V and
+0.1\,\textmu A in power-down mode \citep{microchip2018}, so the
+whole computer uses well under a milliwatt at low clock speed and some
+tens of milliwatts at 20\,MHz and 5\,V.
+
+\paragraph{ARCv3.} ARCv3 cores are delivered as synthesizable Verilog
+and become part of a modern VLSI SoC. Synopsys quotes performance for
+a 16\,nm FinFET process (TSMC 16FFC) with clock rates up to 1.8\,GHz
+in worst-case conditions \citep{synopsys2020,mips2026hs6x}. Because
+the core is only a block of a larger chip, there is no ``weight'' or
+package of its own. Area and power depend on the configuration
+(caches, FPU, MMU, number of cores); the public documents describe
+them only qualitatively as small area and low power
+\citep{mips2026hs6x}.
+
+\begin{table}[ht]
+\centering
+\caption{Element base and physical data.}
+\begin{tabularx}{\textwidth}{lLL}
+\toprule
+ & \avr & \arc{} (HS5x/HS6x) \\
+\midrule
+Introduced & 2003--2004 & April 2020 \\
+Element base & CMOS VLSI microcontroller, on-chip flash & VLSI IP core inside an SoC, 16\,nm FinFET reference \\
+Form & 28--32 pin packages (PDIP, TQFP, QFN) & No package of its own; licensed as Verilog \\
+Supply & 1.8--5.5\,V & Set by the SoC process \\
+Power & 0.2\,mA at 1\,MHz/1.8\,V; 0.1\,\textmu A power-down & Not published; ``low power'' \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%======================================================================
 \section{Type of architecture}
+%======================================================================
 
+Both machines are \textbf{register-based load/store (RISC)
+architectures}. Arithmetic and logic instructions work only on
+registers (or on a register and an immediate constant), and memory is
+reached only through load and store instructions.
+
+The ATmega168 uses a \emph{modified Harvard architecture}: program
+code lives in flash on a separate 16-bit bus, data lives in SRAM on an
+8-bit bus, and the CPU fetches the next instruction while it executes
+the current one \citep{microchip2018}. Special instructions
+(\texttt{LPM}, \texttt{SPM}) are needed to read or write the program
+memory as data.
+
+ARCv3 cores have separate instruction and data caches and closely
+coupled memories, but the programmer sees a single (von Neumann)
+address space: code and data are addressed in the same way
+\citep{mips2026hs6x}. ARCv3 is a superscalar design: the HS5x/HS6x
+pipeline has 10 stages and can issue two instructions per cycle
+\citep{synopsys2020}.
+
+%======================================================================
 \section{Number of addresses}
+%======================================================================
+
+The AVR is a \textbf{two-address machine}. A typical instruction such
+as \texttt{ADD Rd, Rr} names two registers and writes the result into
+the first one ($R_d \leftarrow R_d + R_r$). Some instructions have one
+address (\texttt{INC Rd}, \texttt{PUSH Rr}) or none (\texttt{NOP},
+\texttt{RET}, \texttt{SEI}) \citep{atmel2014}.
+
+ARCv3 is a \textbf{three-address machine} for its 32-bit
+instructions: \texttt{add a, b, c} computes $a \leftarrow b + c$ with
+three independent register fields \citep{binutilsarc64}. The 16-bit
+compact instructions (suffix \texttt{\_s}) are mostly two-address
+(\texttt{add\_s b, b, c}), which saves code size. A special case is
+register 62, which in an operand field means ``a 32-bit long
+immediate follows the instruction''.
+
+%======================================================================
 
 \section{Registers}
 
