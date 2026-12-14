@@ -615,17 +615,218 @@ Such setups are used to develop and test firmware before the actual
 SoC silicon is available.
 
 %======================================================================
-
 \section{Software and tools}
+%======================================================================
 
+\paragraph{ATmega168.} The AVR family has one of the largest software
+ecosystems of all microcontrollers, and it is still available
+today. Tools include: the GNU toolchain \texttt{avr-gcc} with
+\texttt{avr-binutils} (assembler, linker, \texttt{objdump}) and the C
+library \texttt{avr-libc}; Atmel/Microchip Studio and MPLAB~X IDE with
+the XC8 compiler; the AVRA assembler; \texttt{avrdude} for
+programming; debugWIRE and JTAG debuggers. The Arduino IDE and its
+libraries (serial, servo, displays, sensors, networking shields), as
+well as thousands of open-source projects, support the ATmega168.
+Operating systems are small RTOSes such as FreeRTOS ports. The example
+in this report was built with \texttt{avr-gcc} and tested in
+\texttt{simavr}.
+
+\paragraph{ARCv3.} The main commercial tool set is the Synopsys
+MetaWare Development Toolkit, with a C/C++ compiler, a multicore
+debugger, the nSIM instruction-set simulator and a cycle-accurate
+simulator \citep{synopsys2020}. Open-source support includes GCC,
+GNU binutils and GDB \citep{binutilsarc64}, the Zephyr RTOS and Linux
+\citep{synopsys2020}. The amount of software written specifically for
+ARCv3 is much smaller than for AVR, because the ISA is new and
+used inside proprietary SoCs; most code is portable C/C++ (Linux,
+Zephyr, embedded libraries) recompiled for the core, plus customer
+firmware that is not public.
+
+%======================================================================
 \section{Emulators}\label{sec:emulators}
+%======================================================================
 
+\begin{itemize}
+  \item \textbf{ATmega168}: \texttt{simavr} \citep{simavr}, a
+    cycle-oriented AVR simulator that supports the ATmega168 directly
+    and was used for the example in this report; QEMU (since version
+    5.0), whose machine \texttt{arduino-duemilanove} has an ATmega168
+    \citep{qemu_avr}; SimulAVR; and the simulator in Microchip Studio.
+  \item \textbf{ARCv3}: Synopsys nSIM (free ``lite'' version for
+    open-source tools, full version with MetaWare)
+    \citep{synopsys2020}; and the Synopsys fork of QEMU, whose
+    \texttt{target/arc} directory contains an ARCv3 decoder and the
+    MMUv6 model \citep{qemuarc}, used by the Zephyr board
+    \texttt{qemu\_arc\_hs6x} \citep{zephyr_qemuarc}.
+\end{itemize}
+
+%======================================================================
 \section{Example program: Euclid's algorithm}
+%======================================================================
+
+To compare the two instruction sets in practice, the same algorithm
+was written in both assembly languages. Euclid's algorithm finds the
+greatest common divisor of two non-negative integers. The subtraction
+form used here repeatedly replaces the larger number by the difference
+of the two numbers until they are equal \citep{knuth1997}:
+\[
+  \gcd(a, b) =
+  \begin{cases}
+    a & \text{if } b = 0 \text{ or } a = b,\\
+    b & \text{if } a = 0,\\
+    \gcd(a - b, b) & \text{if } a > b,\\
+    \gcd(a, b - a) & \text{if } a < b.
+  \end{cases}
+\]
+This form needs only subtraction and comparison, which both machines
+have, so the programs show the instruction sets and not a library
+call for division.
 
 \subsection{ATmega168}
 
+The routine follows the \texttt{avr-gcc} calling convention: the
+arguments are in \texttt{r24} and \texttt{r22}, the result is returned
+in \texttt{r24}.
+
+\lstinputlisting[style=asm]{../programs/avr-atmega168/gcd.S}
+
+The file was assembled with \texttt{avr-as} (14 instructions, 28 bytes)
+and linked with a C test program that calls it for seven pairs of
+numbers and prints the result through the USART. Running the program
+in \texttt{simavr -m atmega168} printed the correct results for all
+cases, e.g.\ $\gcd(48,18)=6$ and $\gcd(255,85)=85$ (output in
+\texttt{programs/avr-atmega168/simavr\_output.txt}).
+
 \subsection{ARCv3 (HS6x)}
 
+The ARC calling convention passes arguments in \texttt{r0} and
+\texttt{r1} and returns the result in \texttt{r0}; the return address
+is in \texttt{blink}.
+
+\lstinputlisting[style=asm]{../programs/arcv3/gcd.S}
+
+The ARCv3 version is shorter in instructions (10 vs.\ 14) because
+compare-and-branch (\texttt{breql}, \texttt{brlol}) replaces the AVR's
+separate compare and branch, and the three-address \texttt{subl}
+needs no extra move. It also works on 64-bit numbers instead of 8-bit
+ones. The listing was checked against the instruction table of the GNU
+assembler for ARCv3 \citep{binutilsarc64}, but it was not assembled or
+run, because an ARCv3 toolchain was not available in the working
+environment; the README explains how to do this with the Synopsys GNU
+toolchain and QEMU.
+
+%======================================================================
 \section{Conclusions}
+%======================================================================
+
+The ATmega168 and ARCv3 are both register-based load/store RISC
+architectures for embedded systems, with similar basic instructions,
+the same Z/N/C/V flags, vectored interrupts, and two's complement
+integers. Beyond that, almost everything is different, which follows
+from the sixteen years between them and from their markets:
+
+\begin{itemize}
+  \item 8-bit, two-address, Harvard microcontroller with on-chip
+    memories versus a 32/64-bit, three-address, superscalar
+    licensable core with caches;
+  \item fixed 16~KB/1~KB memories and no MMU versus a 52-bit physical
+    and 64-bit virtual address space with a paged MMU;
+  \item fixed interrupt priorities without exceptions versus 240
+    interrupts with 16 preemption levels, exceptions and privilege
+    modes;
+  \item 20\,MIPS versus thousands of DMIPS per core.
+\end{itemize}
+
+The AVR remains a good example of a small, easy to learn and fully
+documented machine. ARCv3 shows the modern way of building embedded
+processors: a configurable ISA delivered as IP, extended with custom
+instructions, and used together with an operating system.
+
+%======================================================================
+\begin{thebibliography}{99}
+%======================================================================
+
+\bibitem[Arduino(2010)]{arduino_board}
+Arduino (2010) \emph{Arduino Board} (reference page distributed with
+Arduino software release 0019). Available at:
+\url{https://ccrma.stanford.edu/~fgeorg/250a/lab2/arduino-0019/reference/Board.html}
+(Accessed: 13 December 2026).
+
+\bibitem[Atmel Corporation(2009)]{atmel2009}
+Atmel Corporation (2009) \emph{8-bit AVR Microcontroller with 4/8/16K
+Bytes In-System Programmable Flash: ATmega48/V, ATmega88/V,
+ATmega168/V. Summary}. Document 2545NS--AVR--01/09. San Jose: Atmel.
+Available at: \url{https://www.cp.eng.chula.ac.th/~piak/teaching/lab2/2009/2545s.pdf}
+(Accessed: 13 December 2026).
+
+\bibitem[Atmel Corporation(2014)]{atmel2014}
+Atmel Corporation (2014) \emph{Atmel AVR 8-bit Instruction Set:
+Instruction Set Manual}. Document 0856J--AVR--07/2014. San Jose: Atmel.
+Available at: \url{https://robotics.ee.uwa.edu.au/nano/doc/Atmel-AVR-InstructionSet.pdf}
+(Accessed: 13 December 2026).
+
+\bibitem[Knuth(1997)]{knuth1997}
+Knuth, D.E. (1997) \emph{The Art of Computer Programming. Volume 2:
+Seminumerical Algorithms}. 3rd edn. Reading, MA: Addison-Wesley,
+section 4.5.2.
+
+\bibitem[Microchip Technology(2018)]{microchip2018}
+Microchip Technology (2018) \emph{megaAVR Data Sheet:
+ATmega48A/PA/88A/PA/168A/PA/328/P}. DS40002061A. Chandler, AZ:
+Microchip. Available at:
+\url{https://vikiwat.com/userfiles/productimages/101937/files/atmegaxx8apa-datasheet.pdf}
+(Accessed: 13 December 2026).
+
+\bibitem[MIPS(2026)]{mips2026hs6x}
+MIPS (2026) \emph{ARC HS6x Processors} (product datasheet, formerly
+published by Synopsys). Available at:
+\url{https://mips.com/wp-content/uploads/2026/06/5.2.1.18_arc_hs6x.pdf}
+(Accessed: 13 December 2026).
+
+\bibitem[QEMU Project(2022)]{qemu_avr}
+QEMU Project (2022) \emph{hw/avr/arduino.c}, QEMU v7.2.2 source code.
+Available at:
+\url{https://qemu.googlesource.com/qemu/+/refs/tags/v7.2.2/hw/avr/arduino.c}
+(Accessed: 13 December 2026).
+
+\bibitem[simavr(2024)]{simavr}
+simavr contributors (2024) \emph{simavr: a lean, mean and hackable AVR
+simulator}. Available at: \url{https://github.com/buserror/simavr}
+(Accessed: 13 December 2026).
+
+\bibitem[Synopsys(2020)]{synopsys2020}
+Synopsys (2020) \emph{Synopsys Introduces New 64-bit ARC Processor IP
+Delivering Up to 3x Performance Increase for High-End Embedded
+Applications}. Press release, 7 April. Available at:
+\url{https://news.synopsys.com/2020-04-07-Synopsys-Introduces-New-64-bit-ARC-Processor-IP-Delivering-Up-to-3x-Performance-Increase-for-High-End-Embedded-Applications}
+(Accessed: 13 December 2026).
+
+\bibitem[Synopsys(2021)]{synopsys2021prm}
+Synopsys (2021) \emph{Programmer's Reference Manual for ARC HS6x
+Processors (Public Edition)}. Mountain View, CA: Synopsys. Available
+(free registration) at:
+\url{https://synopsys.com/dw/doc.php/iip/DWC_ARCv3HS6x/ARC_V3_ProgrammersReference_hs6x_public.pdf}
+(Accessed: 13 December 2026).
+
+\bibitem[Synopsys(2026a)]{binutilsarc64}
+Synopsys (2026a) \emph{GNU binutils for ARC, branch arc64}
+(files \texttt{opcodes/arc64-tbl.h} and \texttt{gas/config/tc-arc.c}).
+Available at:
+\url{https://github.com/foss-for-synopsys-dwc-arc-processors/binutils-gdb/tree/arc64}
+(Accessed: 13 December 2026).
+
+\bibitem[Synopsys(2026b)]{qemuarc}
+Synopsys (2026b) \emph{QEMU for ARC processors, branch arc-2026.03}
+(directory \texttt{target/arc}). Available at:
+\url{https://github.com/foss-for-synopsys-dwc-arc-processors/qemu/tree/arc-2026.03}
+(Accessed: 13 December 2026).
+
+\bibitem[Zephyr Project(2026)]{zephyr_qemuarc}
+Zephyr Project (2026) \emph{QEMU Emulation for ARCv2 \& ARCv3}.
+Available at:
+\url{https://docs.zephyrproject.org/latest/boards/qemu/arc/doc/index.html}
+(Accessed: 13 December 2026).
+
+\end{thebibliography}
 
 \end{document}
