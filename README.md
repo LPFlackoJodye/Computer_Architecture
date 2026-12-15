@@ -3,8 +3,7 @@
 Technical report for the Computer Architecture course (Vilnius University).
 The report compares the Atmel/Microchip **ATmega168** 8-bit AVR
 microcontroller with the Synopsys **ARCv3** instruction set architecture
-(ARC HS5x / HS6x processor cores) and answers tasks 2–20 of the
-assignment.
+(ARC HS5x / HS6x processor cores).
 
 The final text for evaluation is **`report/report.pdf`**.
 
@@ -16,9 +15,6 @@ The final text for evaluation is **`report/report.pdf`**.
 | `report/report.pdf` | Generated PDF (the version to be graded) |
 | `programs/avr-atmega168/` | Euclid's GCD in AVR assembly (`gcd.S`), C test harness, `Makefile`, assembler listing and simulator output |
 | `programs/arcv3/` | Euclid's GCD in ARCv3 (HS6x, 64-bit) assembly (`gcd.S`) |
-| `drafts/01-outline.md` | First outline of the report |
-| `drafts/02-research-notes.md` | Notes taken while reading the sources |
-| `drafts/03-partial-draft.tex` | Partial draft: introduction and tasks 2–9 |
 | `sources/README.md` | Where to get every cited source |
 | `assignment/assignment.txt` | Text of the assignment |
 
